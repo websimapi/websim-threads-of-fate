@@ -165,47 +165,32 @@ const FateThread = ({ fate }) => {
     }
   );
 };
-function App() {
-  const [currentUser, setCurrentUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const user = await window.websim.getCurrentUser();
-        if (user) {
-          const fullUserDetails = await window.websim.getUser(user.id);
-          setCurrentUser(fullUserDetails);
-        }
-      } catch (error) {
-        console.error("Error fetching user:", error);
-      }
-    };
-    fetchUser();
-  }, []);
+function MainApp({ user }) {
   const { data: fateThread, loading: fateLoading } = useQuery(
-    currentUser ? room.collection(FATE_COLLECTION).filter({ id: currentUser.id }) : null
+    room.collection(FATE_COLLECTION).filter({ id: user.id })
   );
+  const [isCreatingFate, setIsCreatingFate] = useState(false);
   useEffect(() => {
-    if (currentUser && !fateLoading && fateThread && fateThread.length === 0) {
+    if (user && !fateLoading && fateThread && fateThread.length === 0 && !isCreatingFate) {
       const createFate = async () => {
+        setIsCreatingFate(true);
         console.log("No fate found, weaving a new thread...");
-        const newFate = await generateFate(currentUser);
+        const newFate = await generateFate(user);
         await room.collection(FATE_COLLECTION).upsert({
-          id: currentUser.id,
-          user_id: currentUser.id,
-          username: currentUser.username,
-          origin_date: currentUser.created_at,
+          id: user.id,
+          user_id: user.id,
+          username: user.username,
+          origin_date: user.created_at,
           predictions: newFate.predictions
         });
         console.log("New fate woven and saved.");
+        setIsCreatingFate(false);
       };
       createFate();
     }
-    if (currentUser) {
-      setIsLoading(fateLoading);
-    }
-  }, [currentUser, fateThread, fateLoading]);
+  }, [user, fateThread, fateLoading, isCreatingFate]);
   const displayedFate = fateThread && fateThread.length > 0 ? fateThread[0] : null;
+  const isLoading = fateLoading || isCreatingFate || !displayedFate;
   return /* @__PURE__ */ jsxDEV("div", { className: "w-full h-full", children: [
     /* @__PURE__ */ jsxDEV(AnimatePresence, { children: isLoading && /* @__PURE__ */ jsxDEV(
       motion.div,
@@ -215,12 +200,12 @@ function App() {
         children: [
           /* @__PURE__ */ jsxDEV("div", { className: "text-2xl text-white", children: "The Fates are weaving your destiny..." }, void 0, false, {
             fileName: "<stdin>",
-            lineNumber: 162,
+            lineNumber: 144,
             columnNumber: 15
           }, this),
           /* @__PURE__ */ jsxDEV("div", { className: "w-16 h-16 border-4 border-dashed rounded-full animate-spin border-violet-400 mt-4" }, void 0, false, {
             fileName: "<stdin>",
-            lineNumber: 163,
+            lineNumber: 145,
             columnNumber: 15
           }, this)
         ]
@@ -229,37 +214,115 @@ function App() {
       true,
       {
         fileName: "<stdin>",
-        lineNumber: 157,
+        lineNumber: 139,
         columnNumber: 13
       },
       this
     ) }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 155,
+      lineNumber: 137,
       columnNumber: 7
     }, this),
-    /* @__PURE__ */ jsxDEV(AnimatePresence, { children: displayedFate && /* @__PURE__ */ jsxDEV(motion.div, { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, children: /* @__PURE__ */ jsxDEV(FateThread, { fate: displayedFate }, void 0, false, {
+    /* @__PURE__ */ jsxDEV(AnimatePresence, { children: displayedFate && !isLoading && /* @__PURE__ */ jsxDEV(motion.div, { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, children: /* @__PURE__ */ jsxDEV(FateThread, { fate: displayedFate }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 170,
+      lineNumber: 152,
       columnNumber: 13
     }, this) }, "fate", false, {
       fileName: "<stdin>",
-      lineNumber: 169,
+      lineNumber: 151,
       columnNumber: 11
     }, this) }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 167,
+      lineNumber: 149,
       columnNumber: 7
     }, this)
   ] }, void 0, true, {
     fileName: "<stdin>",
-    lineNumber: 154,
+    lineNumber: 136,
     columnNumber: 5
+  }, this);
+}
+function App() {
+  const [currentUser, setCurrentUser] = useState(null);
+  const [error, setError] = useState(null);
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const user = await window.websim.getCurrentUser();
+        if (user && user.id) {
+          const fullUserDetails = await window.websim.getUser(user.id);
+          if (fullUserDetails && fullUserDetails.user) {
+            setCurrentUser(fullUserDetails.user);
+          } else {
+            console.error("Could not fetch user details.", fullUserDetails);
+            setError("Could not retrieve your destiny from the stars.");
+          }
+        } else {
+          console.error("Could not get current user.", user);
+          setError("Could not identify the thread of your fate.");
+        }
+      } catch (e) {
+        console.error("Error fetching user:", e);
+        setError("A celestial disturbance prevents us from seeing your fate.");
+      }
+    };
+    fetchUser();
+  }, []);
+  if (error) {
+    return /* @__PURE__ */ jsxDEV("div", { className: "flex flex-col items-center justify-center text-center", children: [
+      /* @__PURE__ */ jsxDEV("h1", { className: "text-2xl text-red-400 mb-4", children: "Error" }, void 0, false, {
+        fileName: "<stdin>",
+        lineNumber: 192,
+        columnNumber: 15
+      }, this),
+      /* @__PURE__ */ jsxDEV("p", { className: "text-lg text-gray-300", children: error }, void 0, false, {
+        fileName: "<stdin>",
+        lineNumber: 193,
+        columnNumber: 15
+      }, this)
+    ] }, void 0, true, {
+      fileName: "<stdin>",
+      lineNumber: 191,
+      columnNumber: 11
+    }, this);
+  }
+  if (!currentUser) {
+    return /* @__PURE__ */ jsxDEV(
+      motion.div,
+      {
+        className: "absolute inset-0 flex flex-col items-center justify-center",
+        children: [
+          /* @__PURE__ */ jsxDEV("div", { className: "text-2xl text-white", children: "Preparing the loom..." }, void 0, false, {
+            fileName: "<stdin>",
+            lineNumber: 204,
+            columnNumber: 13
+          }, this),
+          /* @__PURE__ */ jsxDEV("div", { className: "w-16 h-16 border-4 border-dashed rounded-full animate-spin border-violet-400 mt-4" }, void 0, false, {
+            fileName: "<stdin>",
+            lineNumber: 205,
+            columnNumber: 13
+          }, this)
+        ]
+      },
+      "initial-loader",
+      true,
+      {
+        fileName: "<stdin>",
+        lineNumber: 200,
+        columnNumber: 9
+      },
+      this
+    );
+  }
+  return /* @__PURE__ */ jsxDEV(MainApp, { user: currentUser }, void 0, false, {
+    fileName: "<stdin>",
+    lineNumber: 210,
+    columnNumber: 10
   }, this);
 }
 const root = createRoot(document.getElementById("root"));
 root.render(/* @__PURE__ */ jsxDEV(App, {}, void 0, false, {
   fileName: "<stdin>",
-  lineNumber: 179,
+  lineNumber: 214,
   columnNumber: 13
 }));
