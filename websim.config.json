@@ -1,0 +1,29 @@
+{
+  "database": {
+    "schema": {
+      "fate_threads_v1": {
+        "id": {
+          "type": "uuid",
+          "description": "Primary key for the fate thread, set to the user's ID for uniqueness."
+        },
+        "user_id": {
+          "type": "uuid",
+          "description": "The user this thread belongs to."
+        },
+        "username": {
+          "type": "text",
+          "description": "The username at the time of creation."
+        },
+        "origin_date": {
+          "type": "timestamptz",
+          "description": "The start of the thread, based on user's join date."
+        },
+        "predictions": {
+          "type": "jsonb",
+          "description": "An array of AI-generated future predictions."
+        }
+      }
+    }
+  }
+}
+
